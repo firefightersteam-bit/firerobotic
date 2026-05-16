@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>FireBot RC — v2</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080b10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FireBot RC">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --fire-red:    #E24B4A;
+    --fire-orange: #EF9F27;
+    --water-blue:  #378ADD;
+    --water-light: #B5D4F4;
+    --success:     #5DD88A;
+    --danger:      #E24B4A;
+    --bg:          #080b10;
+    --panel:       #0e1320;
+    --card:        #131926;
+    --card2:       #181f2e;
+    --border:      rgba(255,255,255,0.07);
+    --border-fire: rgba(226,75,74,0.28);
+    --text-1:      #eef2ff;
+    --text-2:      #8a99b8;
+    --text-3:      #4a556a;
+    --scan-color:  rgba(226,75,74,0.015);
+    --shadow:      rgba(0,0,0,0.6);
+    --gauge-bg:    #0d1118;
+    --log-bg:      #080c12;
+    --slider-track:#1c2235;
+  }
+  body.light {
+    --bg:#f0f2f7; --panel:#ffffff; --card:#ffffff; --card2:#f5f7fc;
+    --border:rgba(0,0,0,0.08); --border-fire:rgba(226,75,74,0.22);
+    --text-1:#0d1220; --text-2:#556080; --text-3:#aab0c0;
+    --scan-color:transparent; --shadow:rgba(0,0,0,0.12);
+    --gauge-bg:#edf0f8; --log-bg:#f5f7fc; --slider-track:#dde1ed;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--text-1);min-height:100vh;overflow-x:hidden;user-select:none;transition:background 0.3s,color 0.3s;}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,var(--scan-color) 2px,var(--scan-color) 4px);pointer-events:none;z-index:0;}
+  .app{position:relative;z-index:1;max-width:430px;margin:0 auto;padding-bottom:32px;}
+
+  /* ── INSTALL BANNER ── */
+  #installBanner{
+    display:none; margin:10px 16px 0;
+    background:linear-gradient(135deg,rgba(226,75,74,0.15),rgba(239,159,39,0.1));
+    border:1.5px solid rgba(226,75,74,0.5);
+    border-radius:12px; padding:12px 14px;
+    align-items:center; gap:12px;
+    animation: fadeIn 0.4s ease;
+  }
+  #installBanner.show{display:flex;}
+  .install-icon{font-size:24px;flex-shrink:0;}
+  .install-text{flex:1;}
+  .install-title{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:1.5px;color:var(--fire-orange);margin-bottom:2px;}
+  .install-sub{font-size:10px;color:var(--text-2);}
+  .install-btn{
+    background:var(--fire-red);color:#fff;
+    font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;
+    padding:8px 12px;border-radius:8px;border:none;cursor:pointer;
+    white-space:nowrap;transition:all 0.15s;
+  }
+  .install-btn:active{transform:scale(0.95);}
+  .install-dismiss{background:none;border:none;color:var(--text-3);cursor:pointer;font-size:16px;padding:0 2px;flex-shrink:0;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── HEADER ── */
+  .header{background:var(--panel);border-bottom:1px solid var(--border-fire);padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 20px var(--shadow);position:sticky;top:0;z-index:10;transition:background 0.3s;}
+  .header-left{display:flex;flex-direction:column;gap:2px;}
+  .header-title{font-family:'Orbitron',monospace;font-size:15px;font-weight:900;letter-spacing:2px;color:var(--fire-red);text-shadow:0 0 14px rgba(226,75,74,0.5);}
+  .header-sub{font-size:10px;color:var(--text-2);letter-spacing:1.5px;}
+  .header-right{display:flex;align-items:center;gap:10px;}
+  .theme-toggle{background:var(--card2);border:1px solid var(--border);border-radius:20px;width:48px;height:26px;position:relative;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;padding:3px;}
+  .theme-toggle-knob{width:20px;height:20px;border-radius:50%;background:var(--fire-orange);transition:transform 0.3s,background 0.3s;display:flex;align-items:center;justify-content:center;font-size:11px;}
+  body.light .theme-toggle-knob{transform:translateX(22px);background:#5b8af0;}
+  .status-pill{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 6px;}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);transition:all 0.3s;}
+  .status-dot.connected{background:var(--success);box-shadow:0 0 8px var(--success);}
+  .status-text{font-size:10px;color:var(--text-2);letter-spacing:1px;font-family:'Orbitron',monospace;}
+
+  /* ── BT CONNECT ── */
+  .bt-btn{margin:10px 16px;background:var(--card);border:1px solid rgba(55,138,221,0.3);color:var(--water-light);font-family:'Orbitron',monospace;font-size:11px;letter-spacing:1px;padding:10px 14px;border-radius:8px;cursor:pointer;width:calc(100% - 32px);display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s;box-shadow:0 2px 12px var(--shadow);}
+  .bt-btn:active{transform:scale(0.97);}
+  .bt-btn.connected{border-color:rgba(93,216,138,0.4);color:var(--success);}
+
+  /* ── SECTION LABEL ── */
+  .section-label{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2.5px;color:var(--text-2);padding:0 16px;margin:16px 0 8px;display:flex;align-items:center;gap:8px;}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  /* ── BLYNK STATUS ROW ── */
+  .blynk-row{margin:0 16px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}
+  .blynk-label{font-size:11px;color:var(--text-2);display:flex;align-items:center;gap:6px;}
+  .blynk-dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);transition:all 0.5s;}
+  .blynk-dot.live{background:#00d4aa;box-shadow:0 0 8px #00d4aa;animation:pulse-blynk 1.8s infinite;}
+  .blynk-dot.trying{background:#8a99b8;animation:pulse-try 1s infinite;}
+  .blynk-dot.err{background:var(--fire-red);box-shadow:0 0 6px var(--fire-red);}
+  @keyframes pulse-blynk{0%,100%{opacity:1}50%{opacity:0.5}}
+  @keyframes pulse-try{0%,100%{opacity:0.3}50%{opacity:1}}
+
+  /* ── GAUGES ── */
+  .gauges-section{padding:0 16px;}
+  .gauges-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .gauge-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color 0.4s;position:relative;overflow:hidden;}
+  .gauge-card.alert{border-color:rgba(226,75,74,0.5);}
+  .gauge-card.alert::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(226,75,74,0.06) 0%,transparent 100%);pointer-events:none;}
+  .gauge-label{font-family:'Orbitron',monospace;font-size:7.5px;letter-spacing:1.5px;color:var(--text-2);text-align:center;}
+  .gauge-svg{width:90px;height:56px;overflow:visible;}
+  .gauge-val{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;text-align:center;transition:color 0.4s;}
+  .gauge-unit{font-size:9px;color:var(--text-2);margin-top:-4px;}
+
+  /* ── D-PAD ── */
+  .dpad-section{padding:0 16px;}
+  .dpad-wrap{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:8px;aspect-ratio:1;max-width:240px;margin:0 auto;box-shadow:0 4px 24px var(--shadow);}
+  .dpad-btn{background:var(--card2);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.1s;min-height:52px;}
+  .dpad-btn svg{width:20px;height:20px;fill:var(--text-2);transition:fill 0.1s;}
+  .dpad-btn.active,.dpad-btn:active{background:rgba(226,75,74,0.15);border-color:rgba(226,75,74,0.6);transform:scale(0.93);}
+  .dpad-btn.active svg,.dpad-btn:active svg{fill:var(--fire-red);}
+  .dpad-center{background:var(--gauge-bg);border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;}
+  .dpad-center span{font-family:'Orbitron',monospace;font-size:7px;color:var(--text-3);letter-spacing:1px;}
+
+  /* ── SPEED ── */
+  .speed-section{padding:0 16px;}
+  .speed-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:0 2px 10px var(--shadow);}
+  .speed-row{display:flex;align-items:center;gap:12px;}
+  .speed-label{font-size:11px;color:var(--text-2);min-width:40px;font-family:'Orbitron',monospace;letter-spacing:1px;}
+  .speed-slider{flex:1;-webkit-appearance:none;height:4px;border-radius:4px;background:var(--slider-track);outline:none;}
+  .speed-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--fire-orange);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 8px rgba(239,159,39,0.5);}
+  .speed-val{font-family:'Orbitron',monospace;font-size:13px;color:var(--fire-orange);min-width:36px;text-align:right;}
+
+  /* ── CONTROLS GRID ── */
+  .controls-section{padding:0 16px;}
+  .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ctrl-btn{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 12px;cursor:pointer;transition:all 0.18s;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;overflow:hidden;}
+  .ctrl-btn::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--btn-accent,#666);opacity:0;transition:opacity 0.2s;}
+  .ctrl-btn.on{background:var(--btn-on-bg,#111);border-color:var(--btn-accent,#888);}
+  .ctrl-btn.on::before{opacity:1;}
+  .ctrl-btn:active{transform:scale(0.96);}
+  .ctrl-btn svg{width:32px;height:32px;}
+  .ctrl-btn-label{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--text-2);font-family:'Orbitron',monospace;}
+  .ctrl-btn-status{font-family:'Orbitron',monospace;font-size:9px;color:var(--text-3);letter-spacing:1px;transition:color 0.2s;}
+  .ctrl-btn.on .ctrl-btn-status{color:var(--btn-accent);}
+
+  /* ── E-STOP ── */
+  .estop-btn{margin:14px 16px 0;width:calc(100% - 32px);background:rgba(226,75,74,0.1);border:1.5px solid var(--fire-red);color:var(--fire-red);font-family:'Orbitron',monospace;font-size:13px;font-weight:900;letter-spacing:3px;padding:16px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.15s;box-shadow:0 0 20px rgba(226,75,74,0.15);}
+  .estop-btn:active{background:rgba(226,75,74,0.25);transform:scale(0.98);}
+  .estop-btn svg{width:20px;height:20px;fill:var(--fire-red);}
+
+  /* ── LOG ── */
+  .log-section{padding:0 16px;}
+  .log-wrap{background:var(--log-bg);border:1px solid var(--border);border-radius:12px;height:100px;overflow-y:auto;padding:8px 10px;font-family:monospace;font-size:10px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+  .log-line{padding:1px 0;opacity:0.85;line-height:1.5;}
+  .log-line.tx{color:var(--fire-orange);}
+  .log-line.rx{color:var(--water-light);}
+  .log-line.sys{color:var(--text-2);}
+  .log-line.warn{color:#e28a27;}
+  .log-line.alert{color:var(--fire-red);}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── INSTALL BANNER ── -->
+  <div id="installBanner">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <div class="install-title">INSTALL FIREBOT RC</div>
+      <div class="install-sub">Add to home screen for app experience</div>
+    </div>
+    <button class="install-btn" id="installBtn" onclick="triggerInstall()">INSTALL</button>
+    <button class="install-dismiss" onclick="dismissInstall()" title="Dismiss">✕</button>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-title">🔥 FIREBOT RC</div>
+      <div class="header-sub">FIREFIGHTING ROBOT · <span style="color:green;">ATETE Lycia Team</span></div>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">
+        <div class="theme-toggle-knob" id="themeKnob">🌙</div>
+      </div>
+      <div class="status-pill">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-text" id="statusText">OFFLINE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BT CONNECT -->
+  <button class="bt-btn" id="btBtn" onclick="toggleBluetooth()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
+    CONNECT BLUETOOTH
+  </button>
+
+  <!-- ── BLYNK LIVE SENSORS ── -->
+  <div class="section-label">▸ BLYNK LIVE SENSORS</div>
+
+  <div class="blynk-row">
+    <div class="blynk-label">
+      <div class="blynk-dot" id="blynkDot"></div>
+      <span id="blynkStatus" style="font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;color:var(--text-2)">CONNECTING…</span>
+    </div>
+    <span style="font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;color:var(--text-3)">AUTO · 2s</span>
+  </div>
+
+  <div class="gauges-section" style="margin-top:10px;">
+    <div class="gauges-grid">
+
+      <!-- Flame Status -->
+      <div class="gauge-card" id="gaugeFlame">
+        <div class="gauge-label">FLAME</div>
+        <svg class="gauge-svg" viewBox="0 0 90 56">
+          <path d="M 5 50 A 40 40 0 0 1 85 50" fill="none" stroke="var(--border)" stroke-width="7" stroke-linecap="round"/>
+          <path id="arcFlame" d="M 5 50 A 40 40 0 0 1 85 50" fill="none" stroke="#5DD88A" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="125.7" stroke-dashoffset="125.7" style="transition:stroke-dashoffset 0.8s ease,stroke 0.4s ease"/>
+          <text x="45" y="46" text-anchor="middle" font-family="Orbitron,monospace" font-size="11" fill="var(--text-2)" id="flameSvgTxt">--</text>
+        </svg>
+        <div class="gauge-val" id="flameVal" style="color:var(--text-2)">--</div>
+        <div class="gauge-unit">V0 · DIGITAL</div>
+      </div>
+
+      <!-- Smoke Level -->
+      <div class="gauge-card" id="gaugeSmoke">
+        <div class="gauge-label">SMOKE %</div>
+        <svg class="gauge-svg" viewBox="0 0 90 56">
+          <path d="M 5 50 A 40 40 0 0 1 85 50" fill="none" stroke="var(--border)" stroke-width="7" stroke-linecap="round"/>
+          <path id="arcSmoke" d="M 5 50 A 40 40 0 0 1 85 50" fill="none" stroke="#EF9F27" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="125.7" stroke-dashoffset="125.7" style="transition:stroke-dashoffset 0.8s ease,stroke 0.4s ease"/>
+          <text x="45" y="46" text-anchor="middle" font-family="Orbitron,monospace" font-size="13" fill="var(--text-2)" id="smokeSvgTxt">--</text>
+        </svg>
+        <div class="gauge-val" id="smokeVal" style="color:var(--fire-orange)">--%</div>
+        <div class="gauge-unit">V1 · ANALOG</div>
+      </div>
+
+      <!-- Alarm Status -->
+      <div class="gauge-card" id="gaugeAlarm">
+        <div class="gauge-label">ALARM</div>
+        <svg class="gauge-svg" viewBox="0 0 90 56">
+          <path d="M 5 50 A 40 40 0 0 1 85 50" fill="none" stroke="var(--border)" stroke-width="7" stroke-linecap="round"/>
+          <path id="arcAlarm" d="M 5 50 A 40 40 0 0 1 85 50" fill="none" stroke="#5DD88A" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="125.7" stroke-dashoffset="125.7" style="transition:stroke-dashoffset 0.8s ease,stroke 0.4s ease"/>
+          <text x="45" y="46" text-anchor="middle" font-family="Orbitron,monospace" font-size="11" fill="var(--text-2)" id="alarmSvgTxt">--</text>
+        </svg>
+        <div class="gauge-val" id="alarmVal" style="color:var(--success)">--</div>
+        <div class="gauge-unit">V2 · STATUS</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── MOVEMENT ── -->
+  <div class="section-label" style="margin-top:16px;">▸ MOVEMENT</div>
+  <div class="dpad-section">
+    <div class="dpad-wrap">
+      <div></div>
+      <div class="dpad-btn" id="btn-F"
+        ontouchstart="pressBtn('F',this)" ontouchend="releaseBtn('F',this)"
+        onmousedown="pressBtn('F',this)" onmouseup="releaseBtn('F',this)" onmouseleave="releaseBtn('F',this)">
+        <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </div>
+      <div></div>
+      <div class="dpad-btn" id="btn-L"
+        ontouchstart="pressBtn('L',this)" ontouchend="releaseBtn('L',this)"
+        onmousedown="pressBtn('L',this)" onmouseup="releaseBtn('L',this)" onmouseleave="releaseBtn('L',this)">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      </div>
+      <div class="dpad-center"><span>STOP</span></div>
+      <div class="dpad-btn" id="btn-R"
+        ontouchstart="pressBtn('R',this)" ontouchend="releaseBtn('R',this)"
+        onmousedown="pressBtn('R',this)" onmouseup="releaseBtn('R',this)" onmouseleave="releaseBtn('R',this)">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <div></div>
+      <div class="dpad-btn" id="btn-B"
+        ontouchstart="pressBtn('B',this)" ontouchend="releaseBtn('B',this)"
+        onmousedown="pressBtn('B',this)" onmouseup="releaseBtn('B',this)" onmouseleave="releaseBtn('B',this)">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+      </div>
+      <div></div>
+    </div>
+  </div>
+
+  <!-- ── SPEED ── -->
+  <div class="section-label">▸ SPEED</div>
+  <div class="speed-section">
+    <div class="speed-wrap">
+      <div class="speed-row">
+        <span class="speed-label">PWM</span>
+        <input type="range" class="speed-slider" min="0" max="255" value="150" oninput="updateSpeed(this.value)">
+        <span class="speed-val" id="speedVal">150</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SYSTEMS ── -->
+  <div class="section-label">▸ SYSTEMS</div>
+  <div class="controls-section">
+    <div class="controls-grid">
+      <div class="ctrl-btn off" id="btn-pump" style="--btn-accent:#378ADD;--btn-on-bg:rgba(55,138,221,0.08);" onclick="toggleCtrl('pump','P','Q')">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#378ADD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M32 8C20 8 10 18 10 30c0 8 4.5 15 11 19v5h22v-5c6.5-4 11-11 11-19 0-12-10-22-22-22z" fill="rgba(55,138,221,0.12)"/>
+            <path d="M32 16v8M24 22l5.5 5.5M40 22l-5.5 5.5"/>
+            <path d="M26 44c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
+            <path d="M20 56h24"/>
+          </g>
+        </svg>
+        <span class="ctrl-btn-label">WATER PUMP</span>
+        <span class="ctrl-btn-status" id="pump-status">OFF</span>
+      </div>
+      <div class="ctrl-btn off" id="btn-buzzer" style="--btn-accent:#EF9F27;--btn-on-bg:rgba(239,159,39,0.08);" onclick="toggleCtrl('buzzer','Z','X')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EF9F27" stroke-width="2" stroke-linecap="round" width="32" height="32">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="ctrl-btn-label">BUZZER</span>
+        <span class="ctrl-btn-status" id="buzzer-status">OFF</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- E-STOP -->
+  <button class="estop-btn" onclick="eStop()">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm0 3a7 7 0 0 1 5 11.95L5.05 7A7 7 0 0 1 12 5zm0 14a7 7 0 0 1-5-11.95L18.95 19A7 7 0 0 1 12 19z"/></svg>
+    EMERGENCY STOP
+  </button>
+
+  <!-- LOG -->
+  <div class="section-label" style="margin-top:14px;">▸ SERIAL LOG</div>
+  <div class="log-section">
+    <div class="log-wrap" id="logWrap">
+      <div class="log-line sys">[SYS] FireBot v2.1 ready</div>
+      <div class="log-line sys">[SYS] Blynk gauges: V0=Flame V1=Smoke V2=Alarm</div>
+      <div class="log-line sys">[SYS] Waiting for Bluetooth...</div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════════════════
+   BLYNK CONFIG
+   ═══════════════════════════════════════════════ */
+const BLYNK_AUTH_TOKEN = "IK3aKn_83CjcBkfxtIzZskpFvMoX61DP";
+const BLYNK_SERVER     = "https://blynk.cloud/external/api";
+// V0=Flame  V1=Smoke%  V2=Alarm
+const VPIN_FLAME = "V0";
+const VPIN_SMOKE = "V1";
+const VPIN_ALARM = "V2";
+
+/* ═══════════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════════ */
+let btDevice=null, btChar=null;
+let connected=false;
+let speed=150;
+let currentMove=null;
+let pumpOn=false, buzzerOn=false;
+let blynkInterval=null;
+let blynkConnected=false;
+let isDark=true;
+let deferredInstallPrompt=null;
+let installDismissed=false;
+
+/* ═══════════════════════════════════════════════
+   PWA INSTALL
+   ═══════════════════════════════════════════════ */
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if(!installDismissed) showInstallBanner();
+});
+
+window.addEventListener('appinstalled', () => {
+  hideInstallBanner();
+  addLog('[SYS] FireBot RC installed on home screen ✓','sys');
+});
+
+function showInstallBanner(){
+  const b = document.getElementById('installBanner');
+  b.classList.add('show');
+}
+function hideInstallBanner(){
+  const b = document.getElementById('installBanner');
+  b.classList.remove('show');
+}
+function dismissInstall(){
+  installDismissed = true;
+  hideInstallBanner();
+}
+async function triggerInstall(){
+  if(!deferredInstallPrompt){
+    // Fallback: show manual instructions
+    addLog('[SYS] Tap browser menu → "Add to Home Screen"','sys');
+    alert('To install:\n\n1. Tap the 3-dot menu (⋮) in Chrome\n2. Tap "Add to Home screen"\n3. Tap "Add"');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  addLog('[SYS] Install prompt: '+outcome,'sys');
+  deferredInstallPrompt = null;
+  hideInstallBanner();
+}
+
+/* ═══════════════════════════════════════════════
+   THEME
+   ═══════════════════════════════════════════════ */
+function toggleTheme(){
+  isDark=!isDark;
+  document.body.classList.toggle('light',!isDark);
+  document.getElementById('themeKnob').textContent=isDark?'🌙':'☀️';
+}
+
+/* ═══════════════════════════════════════════════
+   BLYNK DOT STATES
+   ═══════════════════════════════════════════════ */
+function setBlynkState(state){
+  const dot=document.getElementById('blynkDot');
+  const lbl=document.getElementById('blynkStatus');
+  dot.className='blynk-dot';
+  if(state==='trying'){
+    dot.classList.add('trying');
+    lbl.textContent='CONNECTING…';
+    lbl.style.color='var(--text-2)';
+    blynkConnected=false;
+  } else if(state==='live'){
+    dot.classList.add('live');
+    lbl.textContent='ONLINE';
+    lbl.style.color='#00d4aa';
+    blynkConnected=true;
+  } else if(state==='error'){
+    dot.classList.add('err');
+    lbl.textContent='ESP OFFLINE';
+    lbl.style.color='var(--fire-red)';
+    blynkConnected=false;
+    // Reset gauges to show offline state
+    resetGauges();
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   RESET GAUGES (when ESP offline)
+   ═══════════════════════════════════════════════ */
+function resetGauges(){
+  setArc('arcFlame',0); document.getElementById('arcFlame').style.stroke='var(--text-3)';
+  document.getElementById('flameVal').textContent='--';
+  document.getElementById('flameVal').style.color='var(--text-3)';
+  document.getElementById('flameSvgTxt').textContent='--';
+  document.getElementById('gaugeFlame').classList.remove('alert');
+
+  setArc('arcSmoke',0); document.getElementById('arcSmoke').style.stroke='var(--text-3)';
+  document.getElementById('smokeVal').textContent='--%';
+  document.getElementById('smokeVal').style.color='var(--text-3)';
+  document.getElementById('smokeSvgTxt').textContent='--';
+  document.getElementById('gaugeSmoke').classList.remove('alert');
+
+  setArc('arcAlarm',0); document.getElementById('arcAlarm').style.stroke='var(--text-3)';
+  document.getElementById('alarmVal').textContent='--';
+  document.getElementById('alarmVal').style.color='var(--text-3)';
+  document.getElementById('alarmSvgTxt').textContent='--';
+  document.getElementById('gaugeAlarm').classList.remove('alert');
+}
+
+/* ═══════════════════════════════════════════════
+   BLYNK FETCH  —  robust parsing
+   ═══════════════════════════════════════════════ */
+async function fetchBlynkAll(){
+  try {
+    // 1) Check hardware connection
+    const hwRes = await fetch(`${BLYNK_SERVER}/isHardwareConnected?token=${BLYNK_AUTH_TOKEN}`);
+    if(!hwRes.ok) throw new Error('HTTP '+hwRes.status);
+    const hwOnline = await hwRes.json();
+
+    if(!hwOnline){
+      setBlynkState('error');
+      return;
+    }
+
+    // 2) Fetch all 3 pins in parallel
+    const [flame, smoke, alarm] = await Promise.all([
+      fetchPin(VPIN_FLAME),
+      fetchPin(VPIN_SMOKE),
+      fetchPin(VPIN_ALARM)
+    ]);
+
+    if(!blynkConnected){
+      setBlynkState('live');
+      addLog('[BLYNK] ESP8266 ONLINE — sensors active','rx');
+    }
+    updateGauges(flame, smoke, alarm);
+
+  } catch(e){
+    setBlynkState('error');
+    addLog('[BLYNK ERR] '+e.message,'warn');
+  }
+}
+
+/* Robust pin fetch — handles both array ["42"] and scalar 42 responses */
+async function fetchPin(pin){
+  const url = `${BLYNK_SERVER}/get?token=${BLYNK_AUTH_TOKEN}&${pin}`;
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('HTTP '+r.status+' on '+pin);
+  const raw = await r.text();           // get raw text first
+  let val;
+  try {
+    const parsed = JSON.parse(raw);
+    if(Array.isArray(parsed)){
+      val = parseFloat(parsed[0]);      // Blynk returns ["42"]
+    } else {
+      val = parseFloat(parsed);
+    }
+  } catch(e){
+    val = parseFloat(raw);              // fallback: plain number string
+  }
+  return isNaN(val) ? 0 : val;
+}
+
+/* ═══════════════════════════════════════════════
+   ARC HELPER  —  stroke-dashoffset fills the arc
+   ARC_LEN = π × r = π × 40 ≈ 125.66 (half-circle)
+   offset=0   → full arc (100%)
+   offset=ARC_LEN → empty arc (0%)
+   ═══════════════════════════════════════════════ */
+const ARC_LEN = 125.7;
+
+function setArc(arcId, pct){
+  const el = document.getElementById(arcId);
+  if(!el) return;
+  const clamped = Math.min(Math.max(pct, 0), 1);
+  el.style.strokeDashoffset = ARC_LEN - (ARC_LEN * clamped);
+}
+
+/* ═══════════════════════════════════════════════
+   GAUGE UPDATE  —  all 3 pins
+   Blynk sends:
+     V0 (Flame)  → 255 = fire detected, 0 = clear
+     V1 (Smoke)  → 0-100 percentage
+     V2 (Alarm)  → 255 = alarm ON, 0 = alarm OFF
+   ═══════════════════════════════════════════════ */
+function updateGauges(flame, smoke, alarm){
+
+  /* ── FLAME (V0) ── */
+  const flameDetected = (flame >= 1);
+  const flameArcPct   = flameDetected ? 1 : 0;
+  const flameColor    = flameDetected ? '#E24B4A' : '#5DD88A';
+  setArc('arcFlame', flameArcPct);
+  document.getElementById('arcFlame').style.stroke     = flameColor;
+  document.getElementById('flameVal').textContent      = flameDetected ? 'FIRE!' : 'CLEAR';
+  document.getElementById('flameVal').style.color      = flameColor;
+  document.getElementById('flameSvgTxt').textContent   = flameDetected ? '🔥' : '✓';
+  document.getElementById('gaugeFlame').classList.toggle('alert', flameDetected);
+
+  /* ── SMOKE (V1)  — main gauge, 0-100 % ── */
+  const smokePct   = Math.min(Math.max(smoke, 0), 100);  // clamp 0-100
+  const smokeColor = smokePct > 70 ? '#E24B4A' : smokePct > 40 ? '#EF9F27' : '#5DD88A';
+  setArc('arcSmoke', smokePct / 100);
+  document.getElementById('arcSmoke').style.stroke    = smokeColor;
+  document.getElementById('smokeVal').textContent     = Math.round(smokePct) + '%';
+  document.getElementById('smokeVal').style.color     = smokeColor;
+  document.getElementById('smokeSvgTxt').textContent  = Math.round(smokePct);
+  document.getElementById('gaugeSmoke').classList.toggle('alert', smokePct > 50);
+
+  /* ── ALARM (V2) ── */
+  const alarmOn    = (alarm >= 1);
+  const alarmColor = alarmOn ? '#E24B4A' : '#5DD88A';
+  setArc('arcAlarm', alarmOn ? 1 : 0);
+  document.getElementById('arcAlarm').style.stroke   = alarmColor;
+  document.getElementById('alarmVal').textContent    = alarmOn ? 'ALARM' : 'SAFE';
+  document.getElementById('alarmVal').style.color    = alarmColor;
+  document.getElementById('alarmSvgTxt').textContent = alarmOn ? 'ON' : 'OFF';
+  document.getElementById('gaugeAlarm').classList.toggle('alert', alarmOn);
+
+  addLog(`[BLYNK] Flame:${flameDetected?'FIRE':'OK'} Smoke:${Math.round(smokePct)}% Alarm:${alarmOn?'ON':'OFF'}`, 'rx');
+}
+
+/* ═══════════════════════════════════════════════
+   BLUETOOTH
+   ═══════════════════════════════════════════════ */
+async function toggleBluetooth(){
+  if(connected){ disconnectBT(); return; }
+  if(!navigator.bluetooth){
+    addLog('[ERR] Web Bluetooth not supported. Use Chrome on Android.','sys');
+    return;
+  }
+  try {
+    addLog('[SYS] Scanning for FireBot...','sys');
+    btDevice = await navigator.bluetooth.requestDevice({
+      filters:[{name:'FireBot'},{namePrefix:'HC-05'},{namePrefix:'HC-06'}],
+      optionalServices:['0000ffe0-0000-1000-8000-00805f9b34fb']
+    });
+    btDevice.addEventListener('gattserverdisconnected', onDisconnected);
+    const server  = await btDevice.gatt.connect();
+    const service = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
+    btChar = await service.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
+    setConnected(true);
+  } catch(err){
+    addLog('[ERR] '+err.message,'sys');
+  }
+}
+
+function disconnectBT(){ if(btDevice&&btDevice.gatt.connected) btDevice.gatt.disconnect(); }
+function onDisconnected(){ setConnected(false); addLog('[SYS] Disconnected','sys'); }
+
+function setConnected(state){
+  connected = state;
+  document.getElementById('statusDot').className = 'status-dot'+(state?' connected':'');
+  document.getElementById('statusText').textContent = state ? 'ONLINE' : 'OFFLINE';
+  const btn = document.getElementById('btBtn');
+  btn.className = 'bt-btn'+(state?' connected':'');
+  btn.innerHTML = state
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg> DISCONNECT`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg> CONNECT BLUETOOTH`;
+  if(state) addLog('[SYS] Connected to '+(btDevice.name||'device'),'sys');
+}
+
+async function sendBT(cmd){
+  if(!connected||!btChar){ addLog('[WARN] Not connected','warn'); return; }
+  try {
+    await btChar.writeValue(new TextEncoder().encode(cmd));
+    addLog('[TX] '+cmd,'tx');
+  } catch(e){ addLog('[ERR] Send failed: '+e.message,'sys'); }
+}
+
+/* ═══════════════════════════════════════════════
+   MOVEMENT
+   ═══════════════════════════════════════════════ */
+function pressBtn(dir,el){
+  if(currentMove===dir) return;
+  currentMove=dir; el.classList.add('active');
+  sendBT(dir);
+}
+function releaseBtn(dir,el){
+  if(currentMove!==dir) return;
+  currentMove=null; el.classList.remove('active');
+  sendBT('S');
+}
+document.addEventListener('keydown',e=>{
+  const map={ArrowUp:'F',ArrowDown:'B',ArrowLeft:'L',ArrowRight:'R'};
+  if(map[e.key]&&currentMove!==map[e.key])
+    pressBtn(map[e.key],document.getElementById('btn-'+map[e.key]));
+});
+document.addEventListener('keyup',e=>{
+  const map={ArrowUp:'F',ArrowDown:'B',ArrowLeft:'L',ArrowRight:'R'};
+  if(map[e.key]) releaseBtn(map[e.key],document.getElementById('btn-'+map[e.key]));
+});
+
+/* ═══════════════════════════════════════════════
+   SPEED
+   ═══════════════════════════════════════════════ */
+function updateSpeed(val){
+  speed = parseInt(val);
+  document.getElementById('speedVal').textContent = speed;
+  sendBT('V'+speed);
+}
+
+/* ═══════════════════════════════════════════════
+   TOGGLES (pump / buzzer)
+   ═══════════════════════════════════════════════ */
+function toggleCtrl(name,onCmd,offCmd){
+  const states = {pump:pumpOn, buzzer:buzzerOn};
+  const newState = !states[name];
+  if(name==='pump') pumpOn=newState;
+  else buzzerOn=newState;
+  const btn      = document.getElementById('btn-'+name);
+  const statusEl = document.getElementById(name+'-status');
+  if(newState){ btn.classList.replace('off','on'); statusEl.textContent='ON'; sendBT(onCmd); }
+  else         { btn.classList.replace('on','off'); statusEl.textContent='OFF'; sendBT(offCmd); }
+}
+
+/* ═══════════════════════════════════════════════
+   E-STOP
+   ═══════════════════════════════════════════════ */
+function eStop(){
+  sendBT('E');
+  ['F','B','L','R'].forEach(d=>{ const el=document.getElementById('btn-'+d); if(el) el.classList.remove('active'); });
+  currentMove=null;
+  if(pumpOn){ pumpOn=false; document.getElementById('btn-pump').classList.replace('on','off'); document.getElementById('pump-status').textContent='OFF'; }
+  if(buzzerOn){ buzzerOn=false; document.getElementById('btn-buzzer').classList.replace('on','off'); document.getElementById('buzzer-status').textContent='OFF'; }
+  addLog('[SYS] ⚠ EMERGENCY STOP','alert');
+}
+
+/* ═══════════════════════════════════════════════
+   LOG
+   ═══════════════════════════════════════════════ */
+function addLog(msg,type='sys'){
+  const wrap = document.getElementById('logWrap');
+  const line = document.createElement('div');
+  line.className = 'log-line '+type;
+  line.textContent = msg;
+  wrap.appendChild(line);
+  wrap.scrollTop = wrap.scrollHeight;
+  if(wrap.children.length > 80) wrap.removeChild(wrap.firstChild);
+}
+
+/* ═══════════════════════════════════════════════
+   AUTO-START BLYNK ON PAGE LOAD
+   ═══════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', ()=>{
+  setBlynkState('trying');
+  addLog('[BLYNK] Auto-connecting to FIRE DETECTION…','sys');
+  fetchBlynkAll();
+  blynkInterval = setInterval(fetchBlynkAll, 2000);
+});
+</script>
+
+<script>
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("service-worker.js")
+    .then(()=>console.log("[PWA] Service Worker registered"))
+    .catch(e=>console.warn("[PWA] SW error:",e));
+}
+</script>
+</body>
+</html>
